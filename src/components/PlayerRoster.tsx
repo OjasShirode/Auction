@@ -3,6 +3,7 @@ import { Pencil, Search, Trash2, UserRound, Users } from 'lucide-react';
 import {
   formatBasePriceShort,
   formatSetDisplay,
+  getCountryBadgeText,
   type AuctionSet,
   type Player,
 } from '../types/auction';
@@ -26,6 +27,7 @@ export function PlayerRoster({
 }: PlayerRosterProps) {
   const [search, setSearch] = useState('');
   const [setFilter, setSetFilter] = useState<string>('all');
+  const [originFilter, setOriginFilter] = useState<'all' | 'indian' | 'overseas'>('all');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -42,13 +44,16 @@ export function PlayerRoster({
       if (setFilter !== 'all' && setFilter !== 'none' && p.set_id !== setFilter) {
         return false;
       }
+      if (originFilter === 'indian' && p.is_overseas !== false) return false;
+      if (originFilter === 'overseas' && p.is_overseas !== true) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
-        (p.role?.toLowerCase().includes(q) ?? false)
+        (p.role?.toLowerCase().includes(q) ?? false) ||
+        (p.country?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [players, search, setFilter]);
+  }, [originFilter, players, search, setFilter]);
 
   async function handleDelete(player: Player) {
     if (!window.confirm(`Delete "${player.name}" from the auction pool?`)) return;
@@ -110,6 +115,16 @@ export function PlayerRoster({
           </div>
 
           <select
+            value={originFilter}
+            onChange={(e) => setOriginFilter(e.target.value as 'all' | 'indian' | 'overseas')}
+            className="rounded-lg border border-slate-700 bg-slate-950/80 px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-500"
+          >
+            <option value="all">All Countries</option>
+            <option value="indian">Indian</option>
+            <option value="overseas">Overseas</option>
+          </select>
+
+          <select
             value={setFilter}
             onChange={(e) => setSetFilter(e.target.value)}
             className="rounded-lg border border-slate-700 bg-slate-950/80 px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-500"
@@ -142,6 +157,7 @@ export function PlayerRoster({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filtered.map((p) => {
             const playerSet = p.set_id ? setMap.get(p.set_id) : undefined;
+            const countryBadge = getCountryBadgeText(p.country);
             const isEditing = editingId === p.id;
             return (
               <article
@@ -150,7 +166,7 @@ export function PlayerRoster({
                   isEditing ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-slate-800'
                 }`}
               >
-                <div className="flex items-center gap-2.5 p-3 pb-2">
+                <div className="flex items-start gap-2.5 p-3 pb-2">
                   <div className="flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-lg border border-slate-700/80 bg-checkerboard">
                     {p.image_url ? (
                       <img
@@ -163,8 +179,32 @@ export function PlayerRoster({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-bold text-white">{p.name}</h3>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                    <div className="flex items-center gap-1.5">
+                      <h3 className="truncate text-sm font-bold text-white">{p.name}</h3>
+                      {p.stats_format && (
+                        <span
+                          className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-extrabold tracking-wider uppercase ${
+                            p.stats_format === 'T20'
+                              ? 'bg-teal-400/20 text-teal-300 ring-1 ring-teal-400/35'
+                              : 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/35'
+                          }`}
+                        >
+                          {p.stats_format}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      {countryBadge && (
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                            countryBadge.isOverseas
+                              ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
+                              : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                          }`}
+                        >
+                          {countryBadge.label}
+                        </span>
+                      )}
                       {playerSet && (
                         <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[9px] font-semibold text-slate-200">
                           {formatSetDisplay(playerSet)}
@@ -251,11 +291,13 @@ export function PlayerRoster({
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[940px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
                 <th className="py-2 pr-3 pl-1">Player</th>
+                <th className="px-2 py-2">Country</th>
                 <th className="px-2 py-2">Set</th>
+                <th className="px-2 py-2">Format</th>
                 <th className="px-2 py-2">Base</th>
                 <th className="px-2 py-2 text-right">Matches</th>
                 <th className="px-2 py-2 text-right">Runs</th>
@@ -270,6 +312,7 @@ export function PlayerRoster({
             <tbody className="divide-y divide-slate-800/70">
               {filtered.map((p) => {
                 const playerSet = p.set_id ? setMap.get(p.set_id) : undefined;
+                const countryBadge = getCountryBadgeText(p.country);
                 const isEditing = editingId === p.id;
                 return (
                   <tr
@@ -302,9 +345,39 @@ export function PlayerRoster({
                       </div>
                     </td>
                     <td className="px-2 py-2">
+                      {countryBadge ? (
+                        <span
+                          className={`inline-flex whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            countryBadge.isOverseas
+                              ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
+                              : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                          }`}
+                        >
+                          {countryBadge.label}
+                        </span>
+                      ) : (
+                        <span className="text-slate-600">—</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-2">
                       {playerSet ? (
                         <span className="inline-flex whitespace-nowrap rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
                           {formatSetDisplay(playerSet)}
+                        </span>
+                      ) : (
+                        <span className="text-slate-600">—</span>
+                      )}
+                    </td>
+                    <td className="px-2 py-2">
+                      {p.stats_format ? (
+                        <span
+                          className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            p.stats_format === 'T20'
+                              ? 'bg-teal-400/20 text-teal-300'
+                              : 'bg-sky-500/20 text-sky-300'
+                          }`}
+                        >
+                          {p.stats_format}
                         </span>
                       ) : (
                         <span className="text-slate-600">—</span>

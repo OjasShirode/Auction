@@ -1,6 +1,7 @@
 import { getSupabaseClient, STORAGE_BUCKET } from './supabase';
 import {
   formatBasePriceLabel,
+  isCountryOverseas,
   type AuctionSet,
   type Player,
   type PlayerFormState,
@@ -216,10 +217,15 @@ export async function savePlayer(params: {
   if (!cleanName) throw new Error('Player Name is required.');
   const normalizedName = normalizePlayerName(cleanName);
 
+  const cleanCountry = form.country.trim() || null;
+
   const payload = {
     name: cleanName,
     set_id: form.set_id.trim() || null,
     role: form.role.trim() || null,
+    country: cleanCountry,
+    is_overseas: isCountryOverseas(cleanCountry),
+    stats_format: form.stats_format || null,
     base_price_lakhs: form.base_price_lakhs ?? null,
     base_price_label: formatBasePriceLabel(form.base_price_lakhs),
     matches: parseOptionalInt(form.matches),

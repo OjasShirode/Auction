@@ -2,6 +2,7 @@ import { UserRound } from 'lucide-react';
 import {
   formatBasePriceShort,
   formatSetDisplay,
+  getCountryBadgeText,
   type AuctionSet,
   type PlayerFormState,
 } from '../types/auction';
@@ -19,6 +20,7 @@ export function PlayerCardPreview({
 }: PlayerCardPreviewProps) {
   const displayName = form.name.trim() || 'Player Name';
   const roleLabel = form.role || selectedSet?.category || 'Auction Player';
+  const countryBadge = getCountryBadgeText(form.country);
 
   const battingStats = [
     { label: 'Matches', value: form.matches || '—' },
@@ -48,11 +50,24 @@ export function PlayerCardPreview({
 
       <div className="auction-card-glow relative overflow-hidden rounded-xl border border-amber-500/25 p-3">
         {/* Top badges */}
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="rounded-md border border-slate-600/60 bg-slate-900/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase backdrop-blur-xs">
-            {roleLabel}
-          </span>
-          <span className="rounded-md bg-gradient-to-r from-amber-500 to-amber-400 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-950 shadow">
+        <div className="relative z-10 flex items-start justify-between gap-2">
+          <div className="flex flex-col items-start gap-1">
+            <span className="rounded-md border border-slate-600/60 bg-slate-900/75 px-2 py-0.5 text-[10px] font-bold tracking-wider text-sky-300 uppercase backdrop-blur-xs">
+              {roleLabel}
+            </span>
+            {countryBadge && (
+              <span
+                className={`rounded-md border px-2 py-0.5 text-[9px] font-bold tracking-wider uppercase backdrop-blur-xs ${
+                  countryBadge.isOverseas
+                    ? 'border-violet-400/50 bg-violet-500/20 text-violet-200'
+                    : 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                }`}
+              >
+                {countryBadge.label}
+              </span>
+            )}
+          </div>
+          <span className="shrink-0 rounded-md bg-gradient-to-r from-amber-500 to-amber-400 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-950 shadow">
             {form.base_price_lakhs ? `BASE ${formatBasePriceShort(form.base_price_lakhs)}` : 'BASE —'}
           </span>
         </div>
@@ -78,9 +93,20 @@ export function PlayerCardPreview({
 
         {/* Name & Stats */}
         <div className="relative z-10 -mx-3 -mb-3 border-t border-slate-700/70 bg-slate-950/85 px-3 py-2.5 backdrop-blur-xs">
-          <h3 className="truncate font-display text-xl leading-none font-extrabold tracking-wide text-white uppercase">
-            {displayName}
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="truncate font-display text-xl leading-none font-extrabold tracking-wide text-white uppercase">
+              {displayName}
+            </h3>
+            <span
+              className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider uppercase ${
+                form.stats_format === 'T20'
+                  ? 'bg-teal-400/20 text-teal-300 ring-1 ring-teal-400/40'
+                  : 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/40'
+              }`}
+            >
+              {form.stats_format}
+            </span>
+          </div>
 
           {/* Batting: Matches, Runs, Strike Rate, Average */}
           <div className="mt-2 grid grid-cols-4 gap-1">
@@ -102,7 +128,7 @@ export function PlayerCardPreview({
           {/* Bowling: Wickets, Economy, Best */}
           <div className="mt-1.5">
             <div className="mb-1 text-[8px] font-bold tracking-widest text-rose-300/85 uppercase">
-              Bowling
+              {form.stats_format} Bowling
             </div>
             <div className="grid grid-cols-3 gap-1">
               {bowlingStats.map((stat) => (

@@ -32,6 +32,8 @@ function playerToForm(p: Player): PlayerFormState {
     name: p.name,
     set_id: p.set_id ?? '',
     role: p.role ?? '',
+    country: p.country ?? '',
+    stats_format: p.stats_format === 'T20' ? 'T20' : 'IPL',
     base_price_lakhs: p.base_price_lakhs,
     matches: num(p.matches),
     runs: num(p.runs),

@@ -21,6 +21,9 @@ create table if not exists public.players (
   image_path text,
   set_id uuid references public.auction_sets(id) on delete set null,
   role text,
+  country text,
+  is_overseas boolean,
+  stats_format text check (stats_format is null or stats_format in ('IPL', 'T20')),
   base_price_lakhs integer check (base_price_lakhs is null or (base_price_lakhs >= 30 and base_price_lakhs <= 200)),
   base_price_label text,
 

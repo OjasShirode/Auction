@@ -16,6 +16,33 @@ export interface PlayerStats {
   best_bowling: string | null;
 }
 
+export type StatsFormat = 'IPL' | 'T20';
+
+export const STATS_FORMAT_OPTIONS: StatsFormat[] = ['IPL', 'T20'];
+
+export const CRICKET_COUNTRIES = [
+  'India',
+  'Australia',
+  'England',
+  'South Africa',
+  'New Zealand',
+  'West Indies',
+  'Sri Lanka',
+  'Afghanistan',
+  'Bangladesh',
+  'Pakistan',
+  'Ireland',
+  'Zimbabwe',
+  'Netherlands',
+  'Scotland',
+  'USA',
+  'Nepal',
+  'UAE',
+  'Namibia',
+  'Oman',
+  'Singapore',
+] as const;
+
 export interface Player extends PlayerStats {
   id: string;
   name: string;
@@ -23,6 +50,9 @@ export interface Player extends PlayerStats {
   image_path: string | null;
   set_id: string | null;
   role: string | null;
+  country: string | null;
+  is_overseas: boolean | null;
+  stats_format: StatsFormat | null;
   base_price_lakhs: number | null;
   base_price_label: string | null;
   created_at: string;
@@ -89,6 +119,8 @@ export interface PlayerFormState {
   name: string;
   set_id: string;
   role: string;
+  country: string;
+  stats_format: StatsFormat;
   base_price_lakhs: number | null;
   matches: string;
   runs: string;
@@ -103,6 +135,8 @@ export const EMPTY_PLAYER_FORM: PlayerFormState = {
   name: '',
   set_id: '',
   role: '',
+  country: '',
+  stats_format: 'IPL',
   base_price_lakhs: null,
   matches: '',
   runs: '',
@@ -146,4 +180,22 @@ export function mapCategoryToRole(category: string): string {
   if (c === 'ar' || c === 'all-rounder' || c === 'all rounder') return 'All-Rounder';
   if (c === 'wk' || c === 'wicketkeeper' || c === 'keeper') return 'Wicketkeeper';
   return '';
+}
+
+export function isCountryOverseas(country: string | null | undefined): boolean | null {
+  const clean = country?.trim();
+  if (!clean) return null;
+  return clean.toLowerCase() !== 'india';
+}
+
+export function getCountryBadgeText(country: string | null | undefined): {
+  label: string;
+  isOverseas: boolean;
+} | null {
+  const clean = country?.trim();
+  if (!clean) return null;
+  if (clean.toLowerCase() === 'india') {
+    return { label: 'Indian', isOverseas: false };
+  }
+  return { label: `${clean} · Overseas`, isOverseas: true };
 }
